@@ -1,0 +1,47 @@
+"use server";
+
+import { verifyAdminSession } from "@/lib/auth/verifyAdminSession";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service";
+import { revalidatePath } from "next/cache";
+
+export async function triggerOutboxRetryAction(outboxId: string) {
+  const { admin } = await verifyAdminSession("admin");
+  const supabase = createServiceRoleClient();
+
+  const { data, error } = await supabase.rpc("trigger_outbox_retry_atomic", {
+    p_outbox_id: outboxId,
+    p_admin_id: admin.id,
+  });
+
+  if (error) {
+    console.error("[triggerOutboxRetryAction] RPC Error:", error);
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/admin/outbox");
+  return { success: true, ...data };
+}
+
+export async function getOutboxDiagnosticsAction(statusFilter?: string) {
+  await verifyAdminSession("viewer");
+
+  const supabase = await createServerSupabaseClient();
+  let query = supabase
+    .from("notification_outbox")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (statusFilter && statusFilter !== "all") {
+    query = query.eq("status", statusFilter);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error("[getOutboxDiagnosticsAction] Query Error:", error);
+    throw new Error("Failed to load notification outbox.");
+  }
+
+  return data || [];
+}

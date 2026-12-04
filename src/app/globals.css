@@ -1,26 +1,155 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Sovereign Luxury B2B Brand Tokens */
+  --color-navy: #06152D;
+  --color-navy-dark: #050E1F;
+  --color-travertine: #F6F4EF;
+  --color-sandstone: #ECE7DC;
+  --color-botanical: #2B7A30;
+  --color-champagne: #C59B3E;
+  --color-champagne-light: #D6B05A;
+
+  /* Compatibility Tokens (Admin & Shared Surfaces) */
+  --color-forest: #06152D;
+  --color-forest-dark: #050E1F;
+  --color-forest-light: #0E264D;
+  --color-ivory: #F6F4EF;
+  --color-ivory-light: #F6F4EF;
+  --color-gold: #C59B3E;
+  --color-gold-light: #D6B05A;
+  --color-terracotta: #9C482F;
+  --color-terracotta-dark: #7F3823;
+  --color-charcoal: #06152D;
+  --color-charcoal-light: #344257;
+  --color-border: #D9D2C5;
+  --color-obsidian: #06152D;
+  --color-obsidian-footer: #050E1F;
+  --color-utility-bar: #06152D;
+  --color-linen: #ECE7DC;
+  --color-alabaster: #F6F4EF;
+
+  --background: #F6F4EF;
+  --foreground: #06152D;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-navy: #06152D;
+  --color-navy-dark: #050E1F;
+  --color-travertine: #F6F4EF;
+  --color-sandstone: #ECE7DC;
+  --color-botanical: #2B7A30;
+  --color-champagne: #C59B3E;
+  --color-champagne-light: #D6B05A;
+
+  --color-forest: #06152D;
+  --color-forest-dark: #050E1F;
+  --color-forest-light: #0E264D;
+  --color-ivory: #F6F4EF;
+  --color-ivory-light: #F6F4EF;
+  --color-gold: #C59B3E;
+  --color-gold-light: #D6B05A;
+  --color-terracotta: #9C482F;
+  --color-terracotta-dark: #7F3823;
+  --color-charcoal: #06152D;
+  --color-charcoal-light: #344257;
+  --color-border: #D9D2C5;
+  --color-obsidian: #06152D;
+  --color-obsidian-footer: #050E1F;
+  --color-utility-bar: #06152D;
+  --color-linen: #ECE7DC;
+  --color-alabaster: #F6F4EF;
+
+  --font-serif: var(--font-cormorant), Garamond, Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html, body {
+  overflow-x: clip;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-serif);
+}
+
+/* ── Luxury Visual-Craft Utilities ── */
+.btn-gold-sheen {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(110deg, #B58932 0%, #D9B45A 48%, #C59B3E 100%);
+  box-shadow: 0 8px 24px -6px rgba(197, 155, 62, 0.35);
+}
+
+.btn-gold-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-20deg);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.btn-gold-sheen:hover::after {
+  transform: translateX(260%) skewX(-20deg);
+}
+
+.plaque-frosted {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border: 1px solid rgba(197, 155, 62, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 30px -10px rgba(0, 0, 0, 0.45);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.plaque-frosted:hover {
+  border-color: rgba(197, 155, 62, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 24px rgba(197, 155, 62, 0.18);
+}
+
+.ambient-gold-glow {
+  background: radial-gradient(
+    circle,
+    rgba(197, 155, 62, 0.14) 0%,
+    rgba(6, 21, 45, 0) 68%
+  );
+}
+
+@keyframes pulse-node {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.25;
+  }
+}
+
+.animate-pulse-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse-node 3s ease-in-out infinite;
 }

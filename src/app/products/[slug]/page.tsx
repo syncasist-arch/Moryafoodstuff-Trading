@@ -1,0 +1,362 @@
+import { notFound } from "next/navigation";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  ArrowLeft,
+  FileText,
+  ChevronRight,
+  ShieldCheck,
+  Package,
+  FileCheck,
+} from "lucide-react";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getCommodityImage } from "@/lib/utils/commodityImages";
+import type { Metadata } from "next";
+
+export const dynamic = "force-dynamic";
+
+interface ProductPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data: product } = await supabase
+      .from("products")
+      .select("name, description, is_published")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (!product || !product.is_published) {
+      return {
+        title: "Commodity Not Found",
+        robots: { index: false, follow: false },
+      };
+    }
+
+    return {
+      title: `${product.name} — Wholesale Specifications & Quotation`,
+      description:
+        product.description ||
+        `Commercial wholesale procurement and trade specifications for ${product.name} from Morya Foodstuff Trading LLC with UAE as primary market.`,
+    };
+  } catch {
+    return {
+      title: "Commodity Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+}
+
+export default async function ProductDetailPage({ params }: ProductPageProps) {
+  const { slug } = await params;
+
+  let product: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    category: string;
+    image_url: string | null;
+    is_published: boolean;
+  } | null = null;
+
+  let relatedProducts: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    category: string;
+    image_url?: string | null;
+  }> = [];
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("id, name, slug, description, category, image_url, is_published")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (!error && data) {
+      product = data;
+
+      const { data: related } = await supabase
+        .from("products")
+        .select("id, name, slug, category, image_url")
+        .eq("is_published", true)
+        .neq("slug", slug)
+        .limit(3);
+
+      if (related) {
+        relatedProducts = related;
+      }
+    }
+  } catch (err) {
+    console.error("[ProductDetailPage] Database error:", err);
+    product = null;
+  }
+
+  // Strict Fail-Closed Security: non-existent or unpublished products return 404
+  if (!product || !product.is_published) {
+    notFound();
+  }
+
+  const productImage = getCommodityImage(product.slug || product.name, product.image_url);
+
+  const specsMatrix = [
+    {
+      parameter: "Commodity Classification",
+      value: "Agricultural Foodstuff & Spice",
+      note: "Categorized under commercial wholesale spice trade.",
+    },
+    {
+      parameter: "Physical Format",
+      value: product.name.includes("Slices") ? "Dried Slices" : "Whole Dried Natural",
+      note: "Clean sorted and separated to minimize foreign matter.",
+    },
+    {
+      parameter: "Preservation & Curing",
+      value: "Sun-Dried / Natural Crop Standard",
+      note: "Standard seasonal harvest curing for international shipping.",
+    },
+    {
+      parameter: "Standard Export Packaging",
+      value: "25kg / 50kg PP Bags or Multi-Ply Cartons",
+      note: "Heavy-duty woven polypropylene with moisture barrier liner.",
+    },
+    {
+      parameter: "Supported Trade Units",
+      value: "Metric Tonnes (MT), Kilograms (kg), Cartons, Bags",
+      note: "Buyer selects preferred commercial accounting unit on RFQ.",
+    },
+    {
+      parameter: "Primary Target Market",
+      value: "Dubai & United Arab Emirates (UAE)",
+      note: "Available for commercial port entry and wholesale distributor review.",
+    },
+    {
+      parameter: "Documentation Pack",
+      value: "Phytosanitary, Origin, Invoice, Packing List",
+      note: "Complete customs entry documentation provided upon shipment.",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col min-h-screen bg-[#F6F4EF]">
+      <Header />
+
+      {/* Midnight Navy Architectural Header Banner */}
+      <section className="bg-[#06152D] text-[#F6F4EF] py-10 sm:py-14 border-b border-[#C59B3E]/25">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-4">
+          <nav className="flex items-center space-x-2 text-xs text-[#F6F4EF]/65" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-[#C59B3E] transition-colors">
+              Home
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#C59B3E]/50" />
+            <Link href="/products" className="hover:text-[#C59B3E] transition-colors">
+              Commodities
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#C59B3E]/50" />
+            <span className="text-[#C59B3E] font-medium">{product.name}</span>
+          </nav>
+
+          <div className="space-y-2">
+            <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.24em] font-semibold text-[#C59B3E]">
+              Commercial Grade Specifications
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-white">
+              {product.name}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#F6F4EF]/75 max-w-2xl leading-relaxed font-light">
+              Wholesale agricultural commodity supply for Dubai &amp; UAE commercial distributors, processors, and bulk buyers.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <main className="flex-1 py-10 sm:py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-10 sm:space-y-12">
+          {/* Commodity Primary Showcase Card */}
+          <div className="bg-white border border-[#C59B3E]/35 rounded-none overflow-hidden shadow-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Left Studio Specimen Frame */}
+              <div className="lg:col-span-5 bg-white border-b lg:border-b-0 lg:border-r border-[#C59B3E]/25 p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
+                <div className="absolute top-4 left-4 z-10">
+                  <span className="text-[10px] font-semibold tracking-widest uppercase text-[#06152D] bg-[#ECE7DC] px-2.5 py-1 border border-[#C59B3E]/30">
+                    {product.category}
+                  </span>
+                </div>
+
+                <div className="relative aspect-square w-full max-w-[340px] my-4 flex items-center justify-center">
+                  <Image
+                    src={productImage}
+                    alt={product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 90vw, 340px"
+                    className="object-contain p-2"
+                  />
+                </div>
+
+                <div className="w-full pt-4 border-t border-[#C59B3E]/20 flex items-center justify-around text-center text-xs text-[#06152D]/70">
+                  <div>
+                    <span className="block font-semibold text-[#06152D] text-sm">UAE</span>
+                    <span className="text-[10px] uppercase tracking-wider text-[#06152D]/55">Target Market</span>
+                  </div>
+                  <div className="w-px h-8 bg-[#C59B3E]/25" />
+                  <div>
+                    <span className="block font-semibold text-[#06152D] text-sm">Wholesale</span>
+                    <span className="text-[10px] uppercase tracking-wider text-[#06152D]/55">Trade Basis</span>
+                  </div>
+                  <div className="w-px h-8 bg-[#C59B3E]/25" />
+                  <div>
+                    <span className="block font-semibold text-[#06152D] text-sm">Lot Graded</span>
+                    <span className="text-[10px] uppercase tracking-wider text-[#06152D]/55">Inspection</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Commercial Overview & Action */}
+              <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.22em] font-semibold text-[#2B7A30]">
+                      Trade Overview
+                    </p>
+                    <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#06152D] mt-1">
+                      {product.name} Commercial Supply
+                    </h2>
+                  </div>
+
+                  <p className="text-sm sm:text-base text-[#06152D]/80 leading-relaxed font-normal">
+                    {product.description ||
+                      `Commercial wholesale lot supply for ${product.name}. Available for formal line-item quotation with containerized maritime freight scheduling and documentation for UAE port entry.`}
+                  </p>
+
+                  <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#06152D]/80">
+                    <div className="flex items-center space-x-2">
+                      <ShieldCheck className="w-4 h-4 text-[#2B7A30] shrink-0" />
+                      <span>Commercial Grade Consistency</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Package className="w-4 h-4 text-[#C59B3E] shrink-0" />
+                      <span>Standard Heavy-Duty Bags</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <FileCheck className="w-4 h-4 text-[#2B7A30] shrink-0" />
+                      <span>Export Documentation Pack</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <ShieldCheck className="w-4 h-4 text-[#C59B3E] shrink-0" />
+                      <span>UAE Commercial Wholesale</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Primary RFQ Action */}
+                <div className="pt-4 border-t border-[#C59B3E]/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Link
+                    href={`/request-quote?product=${encodeURIComponent(product.name)}`}
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-[2px] text-xs font-semibold uppercase tracking-widest bg-[#C59B3E] text-[#06152D] hover:bg-[#D6B05A] transition-colors"
+                  >
+                    <FileText className="mr-2 w-4 h-4" />
+                    <span>Request Quote for This Commodity</span>
+                  </Link>
+
+                  <Link
+                    href="/products"
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3.5 rounded-[2px] text-xs font-semibold uppercase tracking-widest text-[#06152D] hover:bg-[#ECE7DC] border border-[#06152D]/25 transition-colors"
+                  >
+                    <ArrowLeft className="mr-2 w-4 h-4" />
+                    <span>All Commodities</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Technical Specifications Matrix */}
+          <div className="bg-white border border-[#C59B3E]/35 rounded-none p-6 sm:p-10 shadow-xs space-y-6">
+            <div className="border-b border-[#C59B3E]/25 pb-4">
+              <h2 className="font-serif text-2xl font-semibold text-[#06152D]">
+                Wholesale Trade Parameters
+              </h2>
+              <p className="text-xs text-[#06152D]/65 mt-1">
+                Standard baseline parameters for commercial B2B procurement and contracting.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-[#C59B3E]/25 text-[11px] uppercase tracking-wider text-[#06152D]/70 bg-[#ECE7DC]/70">
+                    <th className="py-3 px-4 font-semibold">Parameter</th>
+                    <th className="py-3 px-4 font-semibold">Specification</th>
+                    <th className="py-3 px-4 font-semibold hidden md:table-cell">Trade Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#C59B3E]/15">
+                  {specsMatrix.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-[#F6F4EF]/60 transition-colors">
+                      <td className="py-3.5 px-4 font-medium text-[#06152D]">{row.parameter}</td>
+                      <td className="py-3.5 px-4 text-[#06152D] font-semibold">{row.value}</td>
+                      <td className="py-3.5 px-4 text-[#06152D]/70 text-xs hidden md:table-cell">
+                        {row.note}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Allied Commodities Grid */}
+          {relatedProducts.length > 0 && (
+            <div className="space-y-6 pt-4">
+              <h3 className="font-serif text-2xl font-semibold text-[#06152D]">
+                Allied Commercial Commodities
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                {relatedProducts.map((rel) => {
+                  const relImg = getCommodityImage(rel.slug || rel.name, rel.image_url);
+                  return (
+                    <Link
+                      key={rel.slug}
+                      href={`/products/${rel.slug}`}
+                      className="bg-[#06152D] border border-[#C59B3E]/35 p-2.5 rounded-none hover:border-[#C59B3E] transition-colors group flex flex-col justify-between"
+                    >
+                      <div className="relative bg-white aspect-square w-full flex items-center justify-center overflow-hidden border border-[#C59B3E]/20">
+                        <Image
+                          src={relImg}
+                          alt={rel.name}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
+                          className="object-contain p-3"
+                        />
+                      </div>
+                      <div className="pt-3 pb-1 px-2 flex items-center justify-between">
+                        <span className="font-serif text-base font-medium text-[#F6F4EF] group-hover:text-[#C59B3E] transition-colors">
+                          {rel.name}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#C59B3E]" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+      <FloatingWhatsApp />
+    </div>
+  );
+}
