@@ -47,6 +47,7 @@ export async function CoreProducts() {
       .from("products")
       .select("id, name, slug, image_url")
       .eq("is_published", true)
+      .eq("is_archived", false)
       .order("sort_order", { ascending: true })
       .limit(4);
 

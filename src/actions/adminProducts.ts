@@ -53,7 +53,7 @@ export async function toggleProductPublishAction(rawProductId: string, rawNewPub
 
   if (error) {
     console.error("[toggleProductPublishAction] Atomic RPC Error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to update product visibility." };
   }
 
   revalidatePath("/products");
@@ -180,7 +180,13 @@ export async function createProductAction(formData: FormData) {
 
   if (error) {
     console.error("[createProductAction] Atomic RPC Error:", error);
-    return { success: false, error: error.message };
+    const isDuplicateSlug = error.message?.toLowerCase().includes("already exists");
+    return {
+      success: false,
+      error: isDuplicateSlug
+        ? "A commodity with this URL slug already exists."
+        : "Failed to create commodity. Please verify your inputs.",
+    };
   }
 
   revalidatePath("/");
@@ -295,7 +301,13 @@ export async function updateProductAction(formData: FormData) {
 
   if (error) {
     console.error("[updateProductAction] Atomic RPC Error:", error);
-    return { success: false, error: error.message };
+    const isDuplicateSlug = error.message?.toLowerCase().includes("already uses slug");
+    return {
+      success: false,
+      error: isDuplicateSlug
+        ? "Another commodity already uses this URL slug."
+        : "Failed to update commodity.",
+    };
   }
 
   revalidatePath("/");
@@ -327,7 +339,7 @@ export async function archiveProductAction(productId: string) {
 
   if (error) {
     console.error("[archiveProductAction] Atomic RPC Error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to archive commodity." };
   }
 
   revalidatePath("/");
@@ -361,7 +373,7 @@ export async function reorderProductsAction(mappings: Array<{ id: string; sort_o
 
   if (error) {
     console.error("[reorderProductsAction] Atomic RPC Error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to reorder commodities." };
   }
 
   revalidatePath("/");

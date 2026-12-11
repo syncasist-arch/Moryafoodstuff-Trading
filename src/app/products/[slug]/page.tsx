@@ -28,23 +28,42 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const supabase = await createServerSupabaseClient();
     const { data: product } = await supabase
       .from("products")
-      .select("name, description, is_published")
+      .select("name, slug, description, image_url, is_published, is_archived")
       .eq("slug", slug)
       .eq("is_published", true)
+      .eq("is_archived", false)
       .maybeSingle();
 
-    if (!product || !product.is_published) {
+    if (!product || !product.is_published || product.is_archived) {
       return {
         title: "Commodity Not Found",
         robots: { index: false, follow: false },
       };
     }
 
+    const title = `${product.name} — Wholesale Specifications & Quotation`;
+    const description =
+      product.description ||
+      `Commercial wholesale procurement and trade specifications for ${product.name} from Morya Foodstuff Trading LLC for the Dubai & UAE market.`;
+    const ogImage = getCommodityImage(product.slug || product.name, product.image_url);
+
     return {
-      title: `${product.name} — Wholesale Specifications & Quotation`,
-      description:
-        product.description ||
-        `Commercial wholesale procurement and trade specifications for ${product.name} from Morya Foodstuff Trading LLC with UAE as primary market.`,
+      title,
+      description,
+      alternates: {
+        canonical: `/products/${product.slug}`,
+      },
+      openGraph: {
+        title,
+        description,
+        type: "website",
+        images: [
+          {
+            url: ogImage,
+            alt: product.name,
+          },
+        ],
+      },
     };
   } catch {
     return {
@@ -65,6 +84,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     category: string;
     image_url: string | null;
     is_published: boolean;
+    is_archived: boolean;
   } | null = null;
 
   let relatedProducts: Array<{
@@ -79,9 +99,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase
       .from("products")
-      .select("id, name, slug, description, category, image_url, is_published")
+      .select("id, name, slug, description, category, image_url, is_published, is_archived")
       .eq("slug", slug)
       .eq("is_published", true)
+      .eq("is_archived", false)
       .maybeSingle();
 
     if (!error && data) {
@@ -91,6 +112,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         .from("products")
         .select("id, name, slug, category, image_url")
         .eq("is_published", true)
+        .eq("is_archived", false)
         .neq("slug", slug)
         .limit(3);
 
@@ -103,8 +125,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     product = null;
   }
 
-  // Strict Fail-Closed Security: non-existent or unpublished products return 404
-  if (!product || !product.is_published) {
+  // Strict Fail-Closed Security: non-existent, unpublished, or archived products return 404
+  if (!product || !product.is_published || product.is_archived) {
     notFound();
   }
 

@@ -83,6 +83,7 @@ export function ContactForm() {
       {/* Honeypot field */}
       <input
         type="text"
+        aria-hidden="true"
         tabIndex={-1}
         autoComplete="off"
         style={{ position: "absolute", left: "-9999px", opacity: 0 }}

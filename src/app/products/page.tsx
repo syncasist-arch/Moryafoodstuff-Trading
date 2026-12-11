@@ -33,6 +33,7 @@ export default async function ProductsPage() {
       .from("products")
       .select("id, name, slug, description, category, sort_order, image_url")
       .eq("is_published", true)
+      .eq("is_archived", false)
       .order("sort_order", { ascending: true });
 
     if (!error && data) {

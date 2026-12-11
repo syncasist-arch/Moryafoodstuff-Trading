@@ -3,8 +3,14 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+function getBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return "https://moryafoodstuff-trading.vercel.app";
+  return raw.replace(/\/+$/, "");
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const baseUrl = getBaseUrl();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -51,7 +57,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data: publishedProducts } = await supabase
       .from("products")
       .select("slug, updated_at")
-      .eq("is_published", true);
+      .eq("is_published", true)
+      .eq("is_archived", false);
 
     if (publishedProducts) {
       productRoutes = publishedProducts.map((p) => ({

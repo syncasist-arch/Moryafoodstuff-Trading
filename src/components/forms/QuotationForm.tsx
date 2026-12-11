@@ -177,6 +177,7 @@ export function QuotationForm({ initialProductName, availableProducts }: Quotati
       {/* Honeypot Anti-Spam Field */}
       <input
         type="text"
+        aria-hidden="true"
         tabIndex={-1}
         autoComplete="off"
         style={{ position: "absolute", left: "-9999px", opacity: 0 }}

@@ -1,10 +1,32 @@
 "use server";
 
+import { z } from "zod";
 import { verifyAdminSession } from "@/lib/auth/verifyAdminSession";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+
+const allowedQuotationStatuses = [
+  "submitted",
+  "under_review",
+  "quoted",
+  "accepted",
+  "declined",
+] as const;
+
+const updateQuotationStatusSchema = z.object({
+  quotationId: z.string().uuid("Invalid quotation ID."),
+  newStatus: z.enum(allowedQuotationStatuses, {
+    errorMap: () => ({ message: "Invalid quotation status." }),
+  }),
+  internalNotes: z
+    .string()
+    .max(2000, "Internal notes cannot exceed 2000 characters.")
+    .optional(),
+});
+
+const quotationIdSchema = z.string().uuid("Invalid quotation ID.");
 
 export async function updateQuotationStatusAction(
   quotationId: string,
@@ -14,27 +36,43 @@ export async function updateQuotationStatusAction(
   // 1. Independent RBAC Verification
   const { admin } = await verifyAdminSession("admin");
 
+  const parsed = updateQuotationStatusSchema.safeParse({
+    quotationId,
+    newStatus,
+    internalNotes,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.errors.map((e) => e.message).join("; "),
+    };
+  }
+
   const headerList = await headers();
-  const clientIp = headerList.get("x-real-ip") || "unknown";
+  const clientIp =
+    headerList.get("x-real-ip") ||
+    headerList.get("x-forwarded-for")?.split(",").pop()?.trim() ||
+    "unknown";
 
   const supabase = createServiceRoleClient();
 
   // 2. Atomic Mutation and Audit Write
   const { data, error } = await supabase.rpc("update_quotation_status_atomic", {
-    p_quotation_id: quotationId,
-    p_new_status: newStatus,
-    p_internal_notes: internalNotes || null,
+    p_quotation_id: parsed.data.quotationId,
+    p_new_status: parsed.data.newStatus,
+    p_internal_notes: parsed.data.internalNotes || null,
     p_admin_id: admin.id,
     p_ip_address: clientIp,
   });
 
   if (error) {
     console.error("[updateQuotationStatusAction] RPC Error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to update quotation status." };
   }
 
   revalidatePath(`/admin/quotations`);
-  revalidatePath(`/admin/quotations/${quotationId}`);
+  revalidatePath(`/admin/quotations/${parsed.data.quotationId}`);
 
   return { success: true, ...data };
 }
@@ -45,10 +83,16 @@ export async function getAdminQuotationsAction(statusFilter?: string) {
   const supabase = await createServerSupabaseClient();
   let query = supabase
     .from("quotations")
-    .select("id, reference_no, company_name, contact_person, email, phone, country, status, created_at, updated_at")
+    .select(
+      "id, reference_no, company_name, contact_person, email, phone, country, status, created_at, updated_at"
+    )
     .order("created_at", { ascending: false });
 
-  if (statusFilter && statusFilter !== "all") {
+  if (
+    statusFilter &&
+    statusFilter !== "all" &&
+    (allowedQuotationStatuses as readonly string[]).includes(statusFilter)
+  ) {
     query = query.eq("status", statusFilter);
   }
 
@@ -65,12 +109,17 @@ export async function getAdminQuotationsAction(statusFilter?: string) {
 export async function getAdminQuotationDetailAction(quotationId: string) {
   await verifyAdminSession("viewer");
 
+  const parsedId = quotationIdSchema.safeParse(quotationId);
+  if (!parsedId.success) {
+    throw new Error("Invalid quotation ID.");
+  }
+
   const supabase = await createServerSupabaseClient();
 
   const { data: quotation, error: quoteError } = await supabase
     .from("quotations")
     .select("*")
-    .eq("id", quotationId)
+    .eq("id", parsedId.data)
     .single();
 
   if (quoteError || !quotation) {
@@ -80,7 +129,7 @@ export async function getAdminQuotationDetailAction(quotationId: string) {
   const { data: items, error: itemsError } = await supabase
     .from("quotation_items")
     .select("*")
-    .eq("quotation_id", quotationId)
+    .eq("quotation_id", parsedId.data)
     .order("created_at", { ascending: true });
 
   if (itemsError) {

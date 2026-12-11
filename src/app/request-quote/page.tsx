@@ -34,6 +34,7 @@ export default async function RequestQuotePage({ searchParams }: RequestQuotePag
         .from("products")
         .select("id, name, slug, category")
         .eq("is_published", true)
+        .eq("is_archived", false)
         .order("sort_order", { ascending: true });
 
       if (!error && dbProducts) {
