@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export function AboutBand() {
   const stats = [
-    { value: "04", label: "Core Commodities" },
+    { value: "32", label: "Export Commodities" },
     { value: "100%", label: "Batch Tested" },
     { value: "24h", label: "Trade Desk" },
   ];

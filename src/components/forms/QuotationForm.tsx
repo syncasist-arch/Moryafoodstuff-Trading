@@ -9,6 +9,7 @@ import {
   allowedQuotationUnits,
 } from "@/lib/validations/quotation.schema";
 import { submitQuotationAction } from "@/actions/submitQuotation";
+import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
 import { Plus, Trash2, CheckCircle, AlertCircle, Loader2, FileText } from "lucide-react";
 import Link from "next/link";
 
@@ -41,6 +42,21 @@ export function QuotationForm({ initialProductName, availableProducts }: Quotati
     : undefined;
 
   const defaultProductId = matchedProduct ? matchedProduct.id : productsList[0]?.id || "";
+
+  // Group commodities by the 7 official categories for structured B2B selection
+  const groupedProducts = PRODUCT_CATEGORIES.map((cat) => ({
+    label: cat.name,
+    items: productsList.filter(
+      (p) => p.category.toLowerCase() === cat.name.toLowerCase()
+    ),
+  })).filter((group) => group.items.length > 0);
+
+  const ungroupedProducts = productsList.filter(
+    (p) =>
+      !PRODUCT_CATEGORIES.some(
+        (cat) => cat.name.toLowerCase() === p.category.toLowerCase()
+      )
+  );
 
   const {
     register,
@@ -337,11 +353,24 @@ export function QuotationForm({ initialProductName, availableProducts }: Quotati
                     className="w-full px-3 py-2 text-sm bg-white border border-border rounded-sm focus:outline-none focus:border-forest"
                     {...register(`items.${index}.product_id`)}
                   >
-                    {productsList.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
+                    {groupedProducts.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.items.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
+                    {ungroupedProducts.length > 0 && (
+                      <optgroup label="Additional Commodities">
+                        {ungroupedProducts.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </div>
 

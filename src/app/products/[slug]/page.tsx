@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCommodityImage } from "@/lib/utils/commodityImages";
+import { getCategorySlug } from "@/lib/config/categories";
+import { CommodityVisualPlaceholder } from "@/components/products/CommodityVisualPlaceholder";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +47,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const description =
       product.description ||
       `Commercial wholesale procurement and trade specifications for ${product.name} from Morya Foodstuff Trading LLC for the Dubai & UAE market.`;
-    const ogImage = getCommodityImage(product.slug || product.name, product.image_url);
+    const ogImage =
+      getCommodityImage(product.slug || product.name, product.image_url) ||
+      "/images/hero-spices.png";
 
     return {
       title,
@@ -110,14 +114,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
       const { data: related } = await supabase
         .from("products")
-        .select("id, name, slug, category, image_url")
+        .select("id, name, slug, category, image_url, sort_order")
         .eq("is_published", true)
         .eq("is_archived", false)
         .neq("slug", slug)
-        .limit(3);
+        .order("sort_order", { ascending: true })
+        .limit(12);
 
       if (related) {
-        relatedProducts = related;
+        const sameCategory = related.filter(
+          (item) => item.category === data.category
+        );
+        const others = related.filter(
+          (item) => item.category !== data.category
+        );
+        relatedProducts = [...sameCategory, ...others].slice(0, 3);
       }
     }
   } catch (err) {
@@ -132,15 +143,23 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const productImage = getCommodityImage(product.slug || product.name, product.image_url);
 
+  const physicalFormat = product.name.includes("Powder")
+    ? "Finely Milled Powder"
+    : product.name.includes("Flakes")
+      ? "Dehydrated Flakes"
+      : product.name.includes("Slices")
+        ? "Dehydrated Slices"
+        : "Whole Dried Natural";
+
   const specsMatrix = [
     {
       parameter: "Commodity Classification",
-      value: "Agricultural Foodstuff & Spice",
-      note: "Categorized under commercial wholesale spice trade.",
+      value: product.category || "Dehydrated Products & Whole Spices",
+      note: "Categorized under Morya commercial wholesale export portfolio.",
     },
     {
       parameter: "Physical Format",
-      value: product.name.includes("Slices") ? "Dried Slices" : "Whole Dried Natural",
+      value: physicalFormat,
       note: "Clean sorted and separated to minimize foreign matter.",
     },
     {
@@ -177,13 +196,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {/* Midnight Navy Architectural Header Banner */}
       <section className="bg-[#06152D] text-[#F6F4EF] py-10 sm:py-14 border-b border-[#C59B3E]/25">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 space-y-4">
-          <nav className="flex items-center space-x-2 text-xs text-[#F6F4EF]/65" aria-label="Breadcrumb">
+          <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#F6F4EF]/65" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-[#C59B3E] transition-colors">
               Home
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-[#C59B3E]/50" />
             <Link href="/products" className="hover:text-[#C59B3E] transition-colors">
               Commodities
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-[#C59B3E]/50" />
+            <Link
+              href={`/products?category=${encodeURIComponent(getCategorySlug(product.category))}`}
+              className="hover:text-[#C59B3E] transition-colors"
+            >
+              {product.category}
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-[#C59B3E]/50" />
             <span className="text-[#C59B3E] font-medium">{product.name}</span>
@@ -217,14 +243,22 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </div>
 
                 <div className="relative aspect-square w-full max-w-[340px] my-4 flex items-center justify-center">
-                  <Image
-                    src={productImage}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 90vw, 340px"
-                    className="object-contain p-2"
-                  />
+                  {productImage ? (
+                    <Image
+                      src={productImage}
+                      alt={product.name}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 90vw, 340px"
+                      className="object-contain p-2"
+                    />
+                  ) : (
+                    <CommodityVisualPlaceholder
+                      category={product.category}
+                      productName={product.name}
+                      variant="detail"
+                    />
+                  )}
                 </div>
 
                 <div className="w-full pt-4 border-t border-[#C59B3E]/20 flex items-center justify-around text-center text-xs text-[#06152D]/70">
@@ -285,7 +319,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 {/* Primary RFQ Action */}
                 <div className="pt-4 border-t border-[#C59B3E]/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                   <Link
-                    href={`/request-quote?product=${encodeURIComponent(product.name)}`}
+                    href={`/request-quote?product=${encodeURIComponent(product.slug)}`}
                     className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-[2px] text-xs font-semibold uppercase tracking-widest bg-[#C59B3E] text-[#06152D] hover:bg-[#D6B05A] transition-colors"
                   >
                     <FileText className="mr-2 w-4 h-4" />
@@ -355,13 +389,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       className="bg-[#06152D] border border-[#C59B3E]/35 p-2.5 rounded-none hover:border-[#C59B3E] transition-colors group flex flex-col justify-between"
                     >
                       <div className="relative bg-white aspect-square w-full flex items-center justify-center overflow-hidden border border-[#C59B3E]/20">
-                        <Image
-                          src={relImg}
-                          alt={rel.name}
-                          fill
-                          sizes="(max-width: 640px) 100vw, 33vw"
-                          className="object-contain p-3"
-                        />
+                        {relImg ? (
+                          <Image
+                            src={relImg}
+                            alt={rel.name}
+                            fill
+                            sizes="(max-width: 640px) 100vw, 33vw"
+                            className="object-contain p-3"
+                          />
+                        ) : (
+                          <CommodityVisualPlaceholder
+                            category={rel.category}
+                            productName={rel.name}
+                            variant="card"
+                          />
+                        )}
                       </div>
                       <div className="pt-3 pb-1 px-2 flex items-center justify-between">
                         <span className="font-serif text-base font-medium text-[#F6F4EF] group-hover:text-[#C59B3E] transition-colors">

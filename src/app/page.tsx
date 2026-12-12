@@ -8,6 +8,8 @@ import { TradeAssurance } from "@/components/home/TradeAssurance";
 import { CertificationsStrip } from "@/components/home/CertificationsStrip";
 import { CommercialCTA } from "@/components/home/CommercialCTA";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen bg-[#F6F4EF]">

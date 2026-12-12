@@ -14,6 +14,7 @@ import {
 import { ProductPublishToggle } from "@/components/admin/ProductPublishToggle";
 import { ProductFormModal, type ProductItem } from "@/components/admin/ProductFormModal";
 import { ProductArchiveButton } from "@/components/admin/ProductArchiveButton";
+import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
 
 interface AdminProductsManagerProps {
   initialProducts: ProductItem[];
@@ -22,6 +23,7 @@ interface AdminProductsManagerProps {
 export function AdminProductsManager({ initialProducts }: AdminProductsManagerProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
@@ -45,6 +47,13 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
     if (activeTab === "active" && isArchived) return false;
     if (activeTab === "archived" && !isArchived) return false;
 
+    if (
+      selectedCategory !== "ALL" &&
+      p.category.toLowerCase() !== selectedCategory.toLowerCase()
+    ) {
+      return false;
+    }
+
     if (!searchTerm.trim()) return true;
     const term = searchTerm.toLowerCase();
     return (
@@ -60,24 +69,40 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
   return (
     <div className="space-y-6">
       {/* Top Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* Search Input */}
-        <div className="relative max-w-sm w-full">
-          <Search className="w-4 h-4 text-charcoal/40 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by commodity name, slug, or category..."
-            className="w-full pl-9 pr-4 py-2 text-xs border border-border rounded-sm bg-white focus:outline-none focus:border-forest"
-          />
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        {/* Search & Category Filter */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div className="relative max-w-sm w-full">
+            <Search className="w-4 h-4 text-charcoal/40 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by commodity name, slug, or category..."
+              className="w-full pl-9 pr-4 py-2 text-xs border border-border rounded-sm bg-white focus:outline-none focus:border-forest"
+            />
+          </div>
+
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by category"
+            className="px-3 py-2 text-xs border border-border rounded-sm bg-white focus:outline-none focus:border-forest sm:max-w-[230px]"
+          >
+            <option value="ALL">All Categories ({initialProducts.length})</option>
+            {PRODUCT_CATEGORIES.map((cat) => (
+              <option key={cat.slug} value={cat.name}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Action Button */}
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold rounded-sm bg-forest text-ivory hover:bg-forest-light transition-colors shadow-xs"
+          className="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold rounded-sm bg-forest text-ivory hover:bg-forest-light transition-colors shadow-xs shrink-0"
         >
           <Plus className="w-4 h-4 mr-1.5" />
           <span>Add New Commodity</span>

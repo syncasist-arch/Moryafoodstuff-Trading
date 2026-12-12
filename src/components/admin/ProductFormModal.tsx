@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { X, Upload, Loader2, AlertCircle, Image as ImageIcon } from "lucide-react";
 import { createProductAction, updateProductAction } from "@/actions/adminProducts";
+import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
 
 export interface ProductItem {
   id: string;
@@ -35,7 +36,9 @@ function ProductFormModalInner({ product, onClose, onSuccess }: FormInnerProps) 
   const [name, setName] = useState(product?.name || "");
   const [slug, setSlug] = useState(product?.slug || "");
   const [description, setDescription] = useState(product?.description || "");
-  const [category, setCategory] = useState(product?.category || "Spices & Foodstuff");
+  const [category, setCategory] = useState(
+    product?.category || PRODUCT_CATEGORIES[0].name
+  );
   const [sortOrder, setSortOrder] = useState(product?.sort_order?.toString() || "0");
   const [isPublished, setIsPublished] = useState(product?.is_published || false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -190,16 +193,21 @@ function ProductFormModalInner({ product, onClose, onSuccess }: FormInnerProps) 
               onChange={(e) => setCategory(e.target.value)}
               className="w-full px-3 py-2 text-xs border border-border rounded-sm focus:outline-none focus:border-forest bg-white"
             >
-              <option value="Spices & Foodstuff">Spices & Foodstuff</option>
-              <option value="Whole Spices">Whole Spices</option>
-              <option value="Sliced Spices">Sliced Spices</option>
-              <option value="Agricultural Commodities">Agricultural Commodities</option>
+              {PRODUCT_CATEGORIES.map((cat) => (
+                <option key={cat.slug} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+              {product?.category &&
+                !PRODUCT_CATEGORIES.some(
+                  (cat) => cat.name.toLowerCase() === product.category.toLowerCase()
+                ) && <option value={product.category}>{product.category}</option>}
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-charcoal uppercase tracking-wider mb-1">
-              Display Sort Order
+              Display Order
             </label>
             <input
               type="number"

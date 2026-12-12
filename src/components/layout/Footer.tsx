@@ -1,13 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, MapPin } from "lucide-react";
-
-const FOOTER_COMMODITIES = [
-  { name: "Dry Whole Ginger", slug: "dry-whole-ginger" },
-  { name: "Dry Ginger Slices", slug: "dry-ginger-slices" },
-  { name: "Nutmeg", slug: "nutmeg" },
-  { name: "Turmeric", slug: "turmeric" },
-];
+import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
 
 export function Footer() {
   return (
@@ -74,19 +68,27 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Col 3: Exact 4 Commodities */}
+          {/* Col 3: Commodity Categories */}
           <div className="lg:col-span-3 space-y-3.5">
             <h3 className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#C59B3E]">
               Commodities
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-[#F6F4EF]/75">
-              {FOOTER_COMMODITIES.map((item) => (
-                <li key={item.slug}>
+            <ul className="space-y-2 text-xs sm:text-sm text-[#F6F4EF]/75">
+              <li>
+                <Link
+                  href="/products"
+                  className="text-[#C59B3E] hover:text-[#F6F4EF] transition-colors font-medium"
+                >
+                  All 32 Commodities &rarr;
+                </Link>
+              </li>
+              {PRODUCT_CATEGORIES.map((cat) => (
+                <li key={cat.slug}>
                   <Link
-                    href={`/products/${item.slug}`}
+                    href={`/products?category=${encodeURIComponent(cat.slug)}`}
                     className="hover:text-[#C59B3E] transition-colors"
                   >
-                    {item.name}
+                    {cat.name}
                   </Link>
                 </li>
               ))}
