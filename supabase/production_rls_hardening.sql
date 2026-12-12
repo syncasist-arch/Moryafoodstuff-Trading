@@ -310,7 +310,7 @@ BEGIN
         );
     END LOOP;
 
-    v_idempotency_key := encode(digest(v_quotation_id::text || '-quote-alert', 'sha256'), 'hex');
+    v_idempotency_key := encode(sha256(convert_to(v_quotation_id::text || '-quote-alert', 'UTF8')), 'hex');
 
     INSERT INTO notification_outbox (
         entity_type,
@@ -341,6 +341,97 @@ BEGIN
         'success', true,
         'reference_no', v_reference_no,
         'quotation_id', v_quotation_id
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+-- 7. Harden submit_contact_atomic using built-in sha256 (avoids search_path/pgcrypto schema issues)
+CREATE OR REPLACE FUNCTION submit_contact_atomic(
+    p_full_name VARCHAR(255),
+    p_company_name VARCHAR(255),
+    p_email VARCHAR(255),
+    p_phone VARCHAR(50),
+    p_subject VARCHAR(255),
+    p_message TEXT,
+    p_trusted_notification_recipient VARCHAR(255)
+)
+RETURNS JSONB AS $$
+DECLARE
+    v_inquiry_id UUID;
+    v_idempotency_key VARCHAR(64);
+BEGIN
+    IF p_full_name IS NULL OR length(trim(p_full_name)) < 2 OR length(p_full_name) > 255 THEN
+        RAISE EXCEPTION 'Validation Error: full_name must be between 2 and 255 characters';
+    END IF;
+    IF p_company_name IS NOT NULL AND length(p_company_name) > 255 THEN
+        RAISE EXCEPTION 'Validation Error: company_name exceeds maximum 255 characters';
+    END IF;
+    IF p_email IS NULL OR length(p_email) > 255 OR p_email !~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' THEN
+        RAISE EXCEPTION 'Validation Error: invalid email format or length';
+    END IF;
+    IF p_phone IS NOT NULL AND length(p_phone) > 50 THEN
+        RAISE EXCEPTION 'Validation Error: phone exceeds maximum 50 characters';
+    END IF;
+    IF p_subject IS NULL OR length(trim(p_subject)) < 2 OR length(p_subject) > 255 THEN
+        RAISE EXCEPTION 'Validation Error: subject must be between 2 and 255 characters';
+    END IF;
+    IF p_message IS NULL OR length(trim(p_message)) < 10 OR length(p_message) > 3000 THEN
+        RAISE EXCEPTION 'Validation Error: message must be between 10 and 3000 characters';
+    END IF;
+    IF p_trusted_notification_recipient IS NULL
+       OR length(trim(p_trusted_notification_recipient)) < 5
+       OR length(p_trusted_notification_recipient) > 255
+       OR trim(p_trusted_notification_recipient) !~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' THEN
+        RAISE EXCEPTION 'Configuration Error: valid trusted notification recipient email format and length is required';
+    END IF;
+
+    INSERT INTO contact_inquiries (
+        full_name,
+        company_name,
+        email,
+        phone,
+        subject,
+        message,
+        status
+    ) VALUES (
+        trim(p_full_name),
+        trim(p_company_name),
+        lower(trim(p_email)),
+        trim(p_phone),
+        trim(p_subject),
+        trim(p_message),
+        'new'
+    ) RETURNING id INTO v_inquiry_id;
+
+    v_idempotency_key := encode(sha256(convert_to(v_inquiry_id::text || '-contact-alert', 'UTF8')), 'hex');
+
+    INSERT INTO notification_outbox (
+        entity_type,
+        entity_id,
+        recipient,
+        template_name,
+        payload,
+        status,
+        idempotency_key
+    ) VALUES (
+        'contact_inquiry',
+        v_inquiry_id,
+        p_trusted_notification_recipient,
+        'contact_inquiry_admin_alert',
+        jsonb_build_object(
+            'inquiry_id', v_inquiry_id,
+            'full_name', trim(p_full_name),
+            'company_name', trim(p_company_name),
+            'email', lower(trim(p_email)),
+            'subject', trim(p_subject)
+        ),
+        'pending',
+        v_idempotency_key
+    );
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'inquiry_id', v_inquiry_id
     );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
