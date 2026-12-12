@@ -1,8 +1,19 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service";
 import { Resend } from "resend";
+import {
+  buildContactEmail,
+  buildQuotationEmail,
+  type QuotationLineItemRecord,
+} from "@/lib/email/templates";
 
 export const dynamic = "force-dynamic";
+
+function resolveSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return "https://www.moryafoodstuff.com";
+  return raw.replace(/\/+$/, "");
+}
 
 export async function GET(request: NextRequest) {
   // Verify Bearer Token
@@ -15,7 +26,9 @@ export async function GET(request: NextRequest) {
 
   const supabase = createServiceRoleClient();
   const resendApiKey = process.env.RESEND_API_KEY;
-  const senderEmail = process.env.NOTIFICATION_SENDER_EMAIL || "notifications@your-domain-placeholder.com";
+  const senderEmail =
+    process.env.NOTIFICATION_SENDER_EMAIL || "Morya Trading Desk <notifications@moryafoodstuff.com>";
+  const siteUrl = resolveSiteUrl();
 
   const workerId = `worker-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 
@@ -30,7 +43,7 @@ export async function GET(request: NextRequest) {
 
   if (claimError) {
     console.error("[process-outbox] Claim Error:", claimError);
-    return NextResponse.json({ error: claimError.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to claim outbox batch." }, { status: 500 });
   }
 
   if (!claimedMessages || claimedMessages.length === 0) {
@@ -38,7 +51,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (!resendApiKey || resendApiKey.includes("placeholder")) {
-    // Record failure due to unconfigured Resend credentials
     for (const msg of claimedMessages) {
       await supabase.rpc("mark_outbox_failed", {
         p_id: msg.id,
@@ -57,22 +69,74 @@ export async function GET(request: NextRequest) {
 
   for (const msg of claimedMessages) {
     try {
-      const payload = msg.payload as Record<string, unknown>;
-      const subject =
-        msg.entity_type === "quotation"
-          ? `[New Quotation] ${payload.company_name} — Ref: ${payload.reference_no}`
-          : `[New Inquiry] ${payload.full_name} — ${payload.subject}`;
+      const payload = (msg.payload || {}) as Record<string, unknown>;
+      let emailContent: { subject: string; html: string; text: string };
+      let buyerReplyTo: string | undefined;
 
-      const textBody =
-        msg.entity_type === "quotation"
-          ? `New commercial quotation received.\nReference: ${payload.reference_no}\nCompany: ${payload.company_name}\nContact: ${payload.contact_person}\nEmail: ${payload.email}\nItem Count: ${payload.item_count}`
-          : `New contact inquiry received.\nFrom: ${payload.full_name}\nCompany: ${payload.company_name || "N/A"}\nEmail: ${payload.email}\nSubject: ${payload.subject}`;
+      if (msg.entity_type === "quotation") {
+        const [{ data: quote }, { data: items }] = await Promise.all([
+          supabase
+            .from("quotations")
+            .select(
+              "id, reference_no, company_name, contact_person, email, phone, country, general_notes, created_at"
+            )
+            .eq("id", msg.entity_id)
+            .maybeSingle(),
+          supabase
+            .from("quotation_items")
+            .select(
+              "product_name_snapshot, quantity, unit, product_specific_requirements, packaging_requirements"
+            )
+            .eq("quotation_id", msg.entity_id)
+            .order("created_at", { ascending: true }),
+        ]);
+
+        const buyerEmail = String(quote?.email || payload.email || "");
+        if (buyerEmail.includes("@")) buyerReplyTo = buyerEmail;
+
+        emailContent = buildQuotationEmail({
+          quotationId: String(quote?.id || msg.entity_id),
+          referenceNo: String(quote?.reference_no || payload.reference_no || "N/A"),
+          companyName: String(quote?.company_name || payload.company_name || "Commercial Buyer"),
+          contactPerson: String(quote?.contact_person || payload.contact_person || "Authorized Contact"),
+          email: buyerEmail || "N/A",
+          phone: quote?.phone || null,
+          country: quote?.country || null,
+          generalNotes: quote?.general_notes || null,
+          createdAt: quote?.created_at || msg.created_at,
+          items: (items as QuotationLineItemRecord[] | null) || [],
+          siteUrl,
+        });
+      } else {
+        const { data: inquiry } = await supabase
+          .from("contact_inquiries")
+          .select("id, full_name, company_name, email, phone, subject, message, created_at")
+          .eq("id", msg.entity_id)
+          .maybeSingle();
+
+        const senderContactEmail = String(inquiry?.email || payload.email || "");
+        if (senderContactEmail.includes("@")) buyerReplyTo = senderContactEmail;
+
+        emailContent = buildContactEmail({
+          inquiryId: String(inquiry?.id || msg.entity_id),
+          fullName: String(inquiry?.full_name || payload.full_name || "Visitor"),
+          companyName: inquiry?.company_name || (payload.company_name ? String(payload.company_name) : null),
+          email: senderContactEmail || "N/A",
+          phone: inquiry?.phone || null,
+          subject: String(inquiry?.subject || payload.subject || "Commercial Inquiry"),
+          message: String(inquiry?.message || "Please review full message in the Admin portal."),
+          createdAt: inquiry?.created_at || msg.created_at,
+          siteUrl,
+        });
+      }
 
       const { error: sendError } = await resend.emails.send({
         from: senderEmail,
         to: [msg.recipient],
-        subject,
-        text: textBody,
+        replyTo: buyerReplyTo,
+        subject: emailContent.subject,
+        html: emailContent.html,
+        text: emailContent.text,
         headers: {
           "Idempotency-Key": msg.idempotency_key,
         },
