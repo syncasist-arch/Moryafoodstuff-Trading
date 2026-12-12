@@ -78,15 +78,18 @@ export async function updateQuotationStatusAction(
 }
 
 export async function getAdminQuotationsAction(statusFilter?: string) {
-  await verifyAdminSession("viewer"); // Viewers can read quotations
+  const [, supabase] = await Promise.all([
+    verifyAdminSession("viewer"), // Viewers can read quotations
+    createServerSupabaseClient(),
+  ]);
 
-  const supabase = await createServerSupabaseClient();
   let query = supabase
     .from("quotations")
     .select(
-      "id, reference_no, company_name, contact_person, email, phone, country, status, created_at, updated_at"
+      "id, reference_no, company_name, contact_person, email, country, status, created_at, updated_at"
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   if (
     statusFilter &&
@@ -107,30 +110,39 @@ export async function getAdminQuotationsAction(statusFilter?: string) {
 }
 
 export async function getAdminQuotationDetailAction(quotationId: string) {
-  await verifyAdminSession("viewer");
-
   const parsedId = quotationIdSchema.safeParse(quotationId);
   if (!parsedId.success) {
     throw new Error("Invalid quotation ID.");
   }
 
-  const supabase = await createServerSupabaseClient();
+  const [, supabase] = await Promise.all([
+    verifyAdminSession("viewer"),
+    createServerSupabaseClient(),
+  ]);
 
-  const { data: quotation, error: quoteError } = await supabase
-    .from("quotations")
-    .select("*")
-    .eq("id", parsedId.data)
-    .single();
+  const [
+    { data: quotation, error: quoteError },
+    { data: items, error: itemsError },
+  ] = await Promise.all([
+    supabase
+      .from("quotations")
+      .select(
+        "id, reference_no, company_name, contact_person, email, phone, country, status, general_notes, internal_notes, created_at, updated_at"
+      )
+      .eq("id", parsedId.data)
+      .single(),
+    supabase
+      .from("quotation_items")
+      .select(
+        "id, product_name_snapshot, quantity, unit, product_specific_requirements, packaging_requirements, created_at"
+      )
+      .eq("quotation_id", parsedId.data)
+      .order("created_at", { ascending: true }),
+  ]);
 
   if (quoteError || !quotation) {
     throw new Error("Quotation not found.");
   }
-
-  const { data: items, error: itemsError } = await supabase
-    .from("quotation_items")
-    .select("*")
-    .eq("quotation_id", parsedId.data)
-    .order("created_at", { ascending: true });
 
   if (itemsError) {
     throw new Error("Failed to load quotation line items.");

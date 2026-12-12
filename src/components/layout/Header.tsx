@@ -47,12 +47,12 @@ export function Header() {
         </div>
       </div>
 
-      {/* ── Sticky Navigation Header: 72px mobile / 88px desktop ── */}
+      {/* ── Sticky Navigation Header: 72px mobile / 88px desktop (no costly backdrop-blur repaint) ── */}
       <div
-        className={`border-b transition-all duration-300 ${
+        className={`border-b transition-colors duration-200 ${
           scrolled
-            ? "bg-[#06152D]/95 backdrop-blur-md border-[#C59B3E]/30 shadow-2xl"
-            : "bg-[#06152D]/90 backdrop-blur-sm border-[#C59B3E]/20"
+            ? "bg-[#06152D]/[0.98] border-[#C59B3E]/30 shadow-xl"
+            : "bg-[#06152D] border-[#C59B3E]/20"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -68,7 +68,6 @@ export function Header() {
                   src="/images/logo.png"
                   alt="Morya Foodstuff Trading LLC"
                   fill
-                  priority
                   sizes="(max-width: 640px) 56px, (max-width: 1024px) 64px, 76px"
                   className="object-contain rounded-full"
                 />

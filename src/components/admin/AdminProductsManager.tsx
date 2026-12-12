@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   Plus,
   Search,
@@ -12,9 +13,14 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { ProductPublishToggle } from "@/components/admin/ProductPublishToggle";
-import { ProductFormModal, type ProductItem } from "@/components/admin/ProductFormModal";
+import type { ProductItem } from "@/components/admin/ProductFormModal";
 import { ProductArchiveButton } from "@/components/admin/ProductArchiveButton";
 import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
+
+const DynamicProductFormModal = dynamic(
+  () => import("@/components/admin/ProductFormModal").then((m) => m.ProductFormModal),
+  { ssr: false }
+);
 
 interface AdminProductsManagerProps {
   initialProducts: ProductItem[];
@@ -274,13 +280,15 @@ export function AdminProductsManager({ initialProducts }: AdminProductsManagerPr
         </table>
       </div>
 
-      {/* Form Modal */}
-      <ProductFormModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        product={editingProduct}
-        onSuccess={handleSuccess}
-      />
+      {/* Lazy-Loaded Form Modal */}
+      {modalOpen && (
+        <DynamicProductFormModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          product={editingProduct}
+          onSuccess={handleSuccess}
+        />
+      )}
     </div>
   );
 }

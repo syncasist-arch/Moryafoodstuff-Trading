@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AdminRole = "viewer" | "admin" | "super_admin";
@@ -8,7 +9,12 @@ const ROLE_HIERARCHY: Record<AdminRole, number> = {
   super_admin: 3,
 };
 
-export async function verifyAdminSession(minimumRequiredRole: AdminRole = "viewer") {
+/**
+ * Per-request cached authentication & admin lookup.
+ * Ensures AdminProtectedLayout, child Server Components, and nested queries
+ * during the same HTTP request hit Supabase Auth and `admin_users` ONCE.
+ */
+const getAuthenticatedAdminSession = cache(async () => {
   const supabase = await createServerSupabaseClient();
 
   const {
@@ -20,7 +26,6 @@ export async function verifyAdminSession(minimumRequiredRole: AdminRole = "viewe
     throw new Error("Unauthorized: Invalid or expired session.");
   }
 
-  // Fetch verified admin record directly
   const { data: adminRecord, error: adminError } = await supabase
     .from("admin_users")
     .select("id, email, role, full_name, is_active")
@@ -35,17 +40,26 @@ export async function verifyAdminSession(minimumRequiredRole: AdminRole = "viewe
     throw new Error("Forbidden: This administrator account is currently inactive.");
   }
 
-  const userRoleLevel = ROLE_HIERARCHY[adminRecord.role as AdminRole] || 0;
+  return {
+    user,
+    admin: adminRecord,
+  };
+});
+
+export async function verifyAdminSession(minimumRequiredRole: AdminRole = "viewer") {
+  const { user, admin } = await getAuthenticatedAdminSession();
+
+  const userRoleLevel = ROLE_HIERARCHY[admin.role as AdminRole] || 0;
   const requiredRoleLevel = ROLE_HIERARCHY[minimumRequiredRole];
 
   if (userRoleLevel < requiredRoleLevel) {
     throw new Error(
-      `Forbidden: Insufficient privileges. Required role: ${minimumRequiredRole}, Current role: ${adminRecord.role}.`
+      `Forbidden: Insufficient privileges. Required role: ${minimumRequiredRole}, Current role: ${admin.role}.`
     );
   }
 
   return {
     user,
-    admin: adminRecord,
+    admin,
   };
 }

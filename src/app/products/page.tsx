@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
 import Link from "next/link";
 import { ArrowRight, Layers } from "lucide-react";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import {
   ProductsCatalogueClient,
   type PublicCatalogueProduct,
@@ -16,20 +17,13 @@ export const metadata: Metadata = {
     "Explore our complete B2B portfolio of 32 export-grade dehydrated vegetables, plant powders, and whole spices across 7 categories for the UAE wholesale market.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-interface ProductsPageProps {
-  searchParams: Promise<{ category?: string }>;
-}
-
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
-  const resolvedParams = await searchParams;
-  const initialCategorySlug = resolvedParams.category || null;
-
+export default async function ProductsPage() {
   let products: PublicCatalogueProduct[] = [];
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from("products")
       .select("id, name, slug, description, category, sort_order, image_url")
@@ -96,11 +90,20 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 </div>
               </div>
             ) : (
-              <ProductsCatalogueClient
-                key={initialCategorySlug || "ALL"}
-                products={products}
-                initialCategorySlug={initialCategorySlug}
-              />
+              <Suspense
+                fallback={
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="bg-white border border-[#C59B3E]/25 aspect-[3/4] animate-pulse"
+                      />
+                    ))}
+                  </div>
+                }
+              >
+                <ProductsCatalogueClient products={products} />
+              </Suspense>
             )}
 
             {/* Custom Commodity Notice */}
@@ -128,7 +131,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
         </section>
       </main>
       <Footer />
-      <FloatingWhatsApp />
+      <LazyFloatingWhatsApp />
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function HeroSection() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 pt-2">
               <Link
                 href="/products"
-                className="btn-gold-sheen inline-flex items-center justify-center px-7 py-3.5 text-[#06152D] text-xs font-semibold uppercase tracking-widest rounded-[2px] transition-all"
+                className="btn-gold-sheen inline-flex items-center justify-center px-7 py-3.5 text-[#06152D] text-xs font-semibold uppercase tracking-widest rounded-[2px] transition-opacity"
               >
                 <span className="relative z-10">Explore Export Catalogue</span>
               </Link>
@@ -59,7 +59,7 @@ export function HeroSection() {
             {/* Framed Image Container with 1px champagne border and soft outer glow */}
             <div className="relative w-full aspect-[16/10] lg:aspect-[4/4.35] border border-[#C59B3E]/35 shadow-[0_0_50px_rgba(197,155,62,0.12)] rounded-sm overflow-hidden bg-[#06152D]">
               <Image
-                src="/images/hero-spices.png"
+                src="/images/hero-spices.webp"
                 alt="Burlap sacks of whole nutmeg, turmeric fingers, and dry ginger"
                 fill
                 priority
@@ -81,9 +81,9 @@ export function HeroSection() {
                 }}
               />
 
-              {/* Crisp Frosted Glass Supply Badge */}
+              {/* Crisp Supply Badge (solid translucent navy, zero costly backdrop-blur repaint) */}
               <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-auto sm:right-4 flex justify-center sm:justify-end">
-                <div className="bg-[#06152D]/75 backdrop-blur-md border border-white/20 shadow-xl px-4 py-2 rounded-[2px]">
+                <div className="bg-[#06152D]/90 border border-white/20 shadow-xl px-4 py-2 rounded-[2px]">
                   <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#F6F4EF]/95 font-medium text-center">
                     Dubai Commercial Supply &nbsp;&bull;&nbsp; FCL &amp; Bulk Lots
                   </p>

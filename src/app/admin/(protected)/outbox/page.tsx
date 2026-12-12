@@ -11,7 +11,7 @@ export default async function AdminOutboxPage({ searchParams }: OutboxPageProps)
   await verifyAdminSession("viewer");
   const { status } = await searchParams;
 
-  let outboxRecords = [];
+  let outboxRecords: Awaited<ReturnType<typeof getOutboxDiagnosticsAction>> = [];
   try {
     outboxRecords = await getOutboxDiagnosticsAction(status);
   } catch {

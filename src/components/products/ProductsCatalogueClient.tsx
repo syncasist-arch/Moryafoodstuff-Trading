@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { FileText, Search, X, Layers } from "lucide-react";
@@ -23,17 +24,22 @@ export interface PublicCatalogueProduct {
 
 interface ProductsCatalogueClientProps {
   products: PublicCatalogueProduct[];
-  initialCategorySlug?: string | null;
 }
 
 export function ProductsCatalogueClient({
   products,
-  initialCategorySlug = null,
 }: ProductsCatalogueClientProps) {
-  const matchedInitial = getCategoryBySlug(initialCategorySlug);
-  const [selectedCategory, setSelectedCategory] = useState<string>(
-    matchedInitial ? matchedInitial.name : "ALL"
-  );
+  const searchParams = useSearchParams();
+  const urlCategorySlug = searchParams.get("category");
+  const matchedInitial = getCategoryBySlug(urlCategorySlug);
+  const resolvedInitialCategory = matchedInitial ? matchedInitial.name : "ALL";
+
+  const [prevUrlCategory, setPrevUrlCategory] = useState(resolvedInitialCategory);
+  const [selectedCategory, setSelectedCategory] = useState<string>(resolvedInitialCategory);
+  if (prevUrlCategory !== resolvedInitialCategory) {
+    setPrevUrlCategory(resolvedInitialCategory);
+    setSelectedCategory(resolvedInitialCategory);
+  }
   const [searchQuery, setSearchQuery] = useState("");
 
   // Count products per official category
@@ -118,8 +124,8 @@ export function ProductsCatalogueClient({
 
   return (
     <div className="space-y-10">
-      {/* Sticky Filter & Search Bar */}
-      <div className="sticky top-[108px] lg:top-[124px] z-30 bg-white/95 backdrop-blur-sm border border-[#C59B3E]/35 p-4 sm:p-5 space-y-3.5 shadow-sm">
+      {/* Sticky Filter & Search Bar (solid opaque surface, zero backdrop-blur repaint) */}
+      <div className="sticky top-[108px] lg:top-[124px] z-30 bg-white/[0.98] border border-[#C59B3E]/35 p-4 sm:p-5 space-y-3.5 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           {/* Live Search Input */}
           <div className="relative w-full lg:w-80 shrink-0">

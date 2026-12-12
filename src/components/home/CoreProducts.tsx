@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { PRODUCT_CATEGORIES } from "@/lib/config/categories";
 import { CommodityVisualPlaceholder } from "@/components/products/CommodityVisualPlaceholder";
 
@@ -11,7 +11,7 @@ export async function CoreProducts() {
   let totalPublished = 0;
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from("products")
       .select("category")
@@ -104,7 +104,7 @@ export async function CoreProducts() {
         <div className="mt-10 sm:mt-12 text-center">
           <Link
             href="/products"
-            className="btn-gold-sheen w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-[2px] text-xs font-semibold uppercase tracking-[0.18em] text-[#06152D] transition-all"
+            className="btn-gold-sheen w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-[2px] text-xs font-semibold uppercase tracking-[0.18em] text-[#06152D] transition-opacity"
           >
             <span>View All {displayTotal} Commodities</span>
             <ArrowRight className="w-4 h-4" />

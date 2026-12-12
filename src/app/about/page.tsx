@@ -1,6 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Clock, Globe } from "lucide-react";
 import type { Metadata } from "next";
@@ -176,7 +176,7 @@ export default function AboutPage() {
         </section>
       </main>
       <Footer />
-      <FloatingWhatsApp />
+      <LazyFloatingWhatsApp />
     </div>
   );
 }

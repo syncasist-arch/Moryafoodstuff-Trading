@@ -34,13 +34,18 @@ export async function triggerOutboxRetryAction(outboxId: string) {
 }
 
 export async function getOutboxDiagnosticsAction(statusFilter?: string) {
-  await verifyAdminSession("viewer");
+  const [, supabase] = await Promise.all([
+    verifyAdminSession("viewer"),
+    createServerSupabaseClient(),
+  ]);
 
-  const supabase = await createServerSupabaseClient();
   let query = supabase
     .from("notification_outbox")
-    .select("*")
-    .order("created_at", { ascending: false });
+    .select(
+      "id, entity_type, recipient, status, retry_count, max_retries, last_attempted_at, error_log, created_at"
+    )
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   if (
     statusFilter &&

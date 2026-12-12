@@ -24,6 +24,18 @@ const toggleProductPublishSchema = z.object({
 const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
+function revalidateProductCatalogue(slug?: string) {
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/products/[slug]", "page");
+  if (slug) {
+    revalidatePath(`/products/${slug}`);
+  }
+  revalidatePath("/request-quote");
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/admin/products");
+}
+
 export async function toggleProductPublishAction(rawProductId: string, rawNewPublishedState: boolean) {
   const { admin } = await verifyAdminSession("admin");
 
@@ -56,22 +68,24 @@ export async function toggleProductPublishAction(rawProductId: string, rawNewPub
     return { success: false, error: "Failed to update product visibility." };
   }
 
-  revalidatePath("/products");
-  revalidatePath("/");
-  revalidatePath("/admin/products");
-  revalidatePath("/request-quote");
+  revalidateProductCatalogue();
 
   return { success: true, ...data };
 }
 
 export async function getAdminProductsAction() {
-  await verifyAdminSession("viewer");
+  const [, supabase] = await Promise.all([
+    verifyAdminSession("viewer"),
+    createServerSupabaseClient(),
+  ]);
 
-  const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("products")
-    .select("*")
-    .order("sort_order", { ascending: true });
+    .select(
+      "id, name, slug, description, category, image_url, storage_path, sort_order, is_published, is_archived"
+    )
+    .order("sort_order", { ascending: true })
+    .limit(200);
 
   if (error) {
     console.error("[getAdminProductsAction] Query Error:", error);
@@ -189,10 +203,7 @@ export async function createProductAction(formData: FormData) {
     };
   }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/admin/products");
-  revalidatePath("/request-quote");
+  revalidateProductCatalogue(valid.slug);
 
   return { success: true, ...data };
 }
@@ -310,11 +321,7 @@ export async function updateProductAction(formData: FormData) {
     };
   }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath(`/products/${valid.slug}`);
-  revalidatePath("/admin/products");
-  revalidatePath("/request-quote");
+  revalidateProductCatalogue(valid.slug);
 
   return { success: true, ...data };
 }
@@ -342,10 +349,7 @@ export async function archiveProductAction(productId: string) {
     return { success: false, error: "Failed to archive commodity." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/admin/products");
-  revalidatePath("/request-quote");
+  revalidateProductCatalogue();
 
   return { success: true, ...data };
 }
@@ -376,9 +380,7 @@ export async function reorderProductsAction(mappings: Array<{ id: string; sort_o
     return { success: false, error: "Failed to reorder commodities." };
   }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/admin/products");
+  revalidateProductCatalogue();
 
   return { success: true, ...data };
 }

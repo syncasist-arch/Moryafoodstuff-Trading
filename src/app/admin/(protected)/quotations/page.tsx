@@ -8,14 +8,17 @@ interface QuotationsPageProps {
 }
 
 export default async function AdminQuotationsPage({ searchParams }: QuotationsPageProps) {
-  await verifyAdminSession("viewer");
-  const { status } = await searchParams;
+  const [, { status }, supabase] = await Promise.all([
+    verifyAdminSession("viewer"),
+    searchParams,
+    createServerSupabaseClient(),
+  ]);
 
-  const supabase = await createServerSupabaseClient();
   let query = supabase
     .from("quotations")
-    .select("id, reference_no, company_name, contact_person, email, phone, status, created_at")
-    .order("created_at", { ascending: false });
+    .select("id, reference_no, company_name, contact_person, email, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   if (status && status !== "all") {
     query = query.eq("status", status);

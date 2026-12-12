@@ -1,6 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { siteConfig } from "@/lib/config/site";
 import { Mail, Clock, FileText, ArrowRight } from "lucide-react";
@@ -117,7 +117,7 @@ export default function ContactPage() {
         </section>
       </main>
       <Footer />
-      <FloatingWhatsApp />
+      <LazyFloatingWhatsApp />
     </div>
   );
 }

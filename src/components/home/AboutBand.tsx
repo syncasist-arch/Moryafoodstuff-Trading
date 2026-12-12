@@ -17,7 +17,7 @@ export function AboutBand() {
               <div className="bg-white p-2 border border-[#C59B3E]/40 shadow-md rounded-none">
                 <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#ECE7DC]">
                   <Image
-                    src="/images/about-harvest.png"
+                    src="/images/about-harvest.webp"
                     alt="Agricultural spice harvesting and primary origin inspection"
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
@@ -37,7 +37,7 @@ export function AboutBand() {
               <div className="bg-white p-2 border border-[#C59B3E]/40 shadow-md rounded-none">
                 <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#ECE7DC]">
                   <Image
-                    src="/images/about-sorting.png"
+                    src="/images/about-sorting.webp"
                     alt="Documentary sorting and grading of whole spice lots"
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

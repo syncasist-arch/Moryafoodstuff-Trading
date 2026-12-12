@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -12,13 +12,31 @@ import {
   Package,
   FileCheck,
 } from "lucide-react";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getCommodityImage } from "@/lib/utils/commodityImages";
 import { getCategorySlug } from "@/lib/config/categories";
 import { CommodityVisualPlaceholder } from "@/components/products/CommodityVisualPlaceholder";
 import type { Metadata } from "next";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  try {
+    const supabase = createPublicSupabaseClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("slug")
+      .eq("is_published", true)
+      .eq("is_archived", false);
+
+    if (!error && data) {
+      return data.map((row) => ({ slug: row.slug }));
+    }
+  } catch (err) {
+    console.error("[ProductDetailPage] generateStaticParams error:", err);
+  }
+  return [];
+}
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -27,7 +45,7 @@ interface ProductPageProps {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     const { data: product } = await supabase
       .from("products")
       .select("name, slug, description, image_url, is_published, is_archived")
@@ -49,7 +67,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       `Commercial wholesale procurement and trade specifications for ${product.name} from Morya Foodstuff Trading LLC for the Dubai & UAE market.`;
     const ogImage =
       getCommodityImage(product.slug || product.name, product.image_url) ||
-      "/images/hero-spices.png";
+      "/images/hero-spices.webp";
 
     return {
       title,
@@ -100,7 +118,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   }> = [];
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase
       .from("products")
       .select("id, name, slug, description, category, image_url, is_published, is_archived")
@@ -248,7 +266,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       src={productImage}
                       alt={product.name}
                       fill
-                      priority
                       sizes="(max-width: 1024px) 90vw, 340px"
                       className="object-contain p-2"
                     />
@@ -420,7 +437,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         </div>
       </main>
       <Footer />
-      <FloatingWhatsApp />
+      <LazyFloatingWhatsApp />
     </div>
   );
 }

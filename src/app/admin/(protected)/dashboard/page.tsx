@@ -20,57 +20,58 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const { admin } = await verifyAdminSession("viewer");
-  const supabase = await createServerSupabaseClient();
+  const [{ admin }, supabase] = await Promise.all([
+    verifyAdminSession("viewer"),
+    createServerSupabaseClient(),
+  ]);
 
-  // Quotation metrics
-  const { count: quoteCount } = await supabase
-    .from("quotations")
-    .select("*", { count: "exact", head: true });
-
-  const { count: pendingQuotes } = await supabase
-    .from("quotations")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "submitted");
-
-  const { count: quotedQuotes } = await supabase
-    .from("quotations")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "quoted");
-
-  // Product metrics
-  const { count: publishedProducts } = await supabase
-    .from("products")
-    .select("*", { count: "exact", head: true })
-    .eq("is_published", true)
-    .eq("is_archived", false);
-
-  const { count: draftProducts } = await supabase
-    .from("products")
-    .select("*", { count: "exact", head: true })
-    .eq("is_published", false)
-    .eq("is_archived", false);
-
-  const { count: archivedProducts } = await supabase
-    .from("products")
-    .select("*", { count: "exact", head: true })
-    .eq("is_archived", true);
-
-  // Outbox metrics
-  const { count: pendingOutbox } = await supabase
-    .from("notification_outbox")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "pending");
-
-  const { count: failedOutbox } = await supabase
-    .from("notification_outbox")
-    .select("*", { count: "exact", head: true })
-    .in("status", ["failed", "dead_letter"]);
-
-  const { count: sentOutbox } = await supabase
-    .from("notification_outbox")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "sent");
+  const [
+    { count: quoteCount },
+    { count: pendingQuotes },
+    { count: quotedQuotes },
+    { count: publishedProducts },
+    { count: draftProducts },
+    { count: archivedProducts },
+    { count: pendingOutbox },
+    { count: failedOutbox },
+    { count: sentOutbox },
+  ] = await Promise.all([
+    supabase.from("quotations").select("id", { count: "exact", head: true }),
+    supabase
+      .from("quotations")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "submitted"),
+    supabase
+      .from("quotations")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "quoted"),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", true)
+      .eq("is_archived", false),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_published", false)
+      .eq("is_archived", false),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_archived", true),
+    supabase
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
+    supabase
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["failed", "dead_letter"]),
+    supabase
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "sent"),
+  ]);
 
   return (
     <div className="space-y-8 max-w-6xl">

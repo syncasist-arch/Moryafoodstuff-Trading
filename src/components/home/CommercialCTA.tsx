@@ -22,13 +22,6 @@ export function CommercialCTA() {
                 <stop offset="55%" stopColor="#C59B3E" stopOpacity="0.95" />
                 <stop offset="100%" stopColor="#D9B45A" stopOpacity="1" />
               </linearGradient>
-              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
             </defs>
 
             {/* Subtle Latitude/Longitude Graticule */}
@@ -102,10 +95,13 @@ export function CommercialCTA() {
               fill="none"
             />
 
-            {/* Indian Origin Port Nodes (Mundra, Nhava Sheva, Kochi) */}
-            <circle cx="806" cy="168" r="3.2" fill="#2B7A30" filter="url(#softGlow)" />
-            <circle cx="840" cy="220" r="3.5" fill="#2B7A30" filter="url(#softGlow)" />
-            <circle cx="874" cy="306" r="3.2" fill="#2B7A30" filter="url(#softGlow)" />
+            {/* Indian Origin Port Nodes (Mundra, Nhava Sheva, Kochi) — lightweight concentric glows */}
+            <circle cx="806" cy="168" r="6.5" fill="#2B7A30" fillOpacity="0.22" />
+            <circle cx="806" cy="168" r="3.2" fill="#2B7A30" />
+            <circle cx="840" cy="220" r="7.5" fill="#2B7A30" fillOpacity="0.22" />
+            <circle cx="840" cy="220" r="3.5" fill="#2B7A30" />
+            <circle cx="874" cy="306" r="6.5" fill="#2B7A30" fillOpacity="0.22" />
+            <circle cx="874" cy="306" r="3.2" fill="#2B7A30" />
             <circle
               cx="840"
               cy="220"
@@ -116,7 +112,8 @@ export function CommercialCTA() {
             />
 
             {/* Dubai / Jebel Ali Hub Node */}
-            <circle cx="648" cy="164" r="4.5" fill="#C59B3E" filter="url(#softGlow)" />
+            <circle cx="648" cy="164" r="9.5" fill="#C59B3E" fillOpacity="0.25" />
+            <circle cx="648" cy="164" r="4.5" fill="#C59B3E" />
             <circle
               cx="648"
               cy="164"
@@ -176,7 +173,7 @@ export function CommercialCTA() {
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4">
               <Link
                 href="/request-quote"
-                className="btn-gold-sheen w-full sm:w-auto h-12 inline-flex items-center justify-center px-7 text-[#06152D] text-xs font-semibold uppercase tracking-widest rounded-[2px] transition-all"
+                className="btn-gold-sheen w-full sm:w-auto h-12 inline-flex items-center justify-center px-7 text-[#06152D] text-xs font-semibold uppercase tracking-widest rounded-[2px] transition-opacity"
               >
                 <span className="relative z-10 inline-flex items-center">
                   <span>Request Formal Quotation</span>

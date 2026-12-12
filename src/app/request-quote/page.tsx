@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
+import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
 import { QuotationForm, type QuotationProductOption } from "@/components/forms/QuotationForm";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { ShieldCheck, CheckCircle2, Clock } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -12,15 +13,9 @@ export const metadata: Metadata = {
     "Submit a formal multi-commodity quotation request to Morya Foodstuff Trading LLC for wholesale agricultural commodities with the UAE as primary target market.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-interface RequestQuotePageProps {
-  searchParams: Promise<{ product?: string }>;
-}
-
-export default async function RequestQuotePage({ searchParams }: RequestQuotePageProps) {
-  const { product } = await searchParams;
-
+export default async function RequestQuotePage() {
   let availableProducts: QuotationProductOption[] = [];
 
   const hasSupabaseConfig =
@@ -29,7 +24,7 @@ export default async function RequestQuotePage({ searchParams }: RequestQuotePag
 
   if (hasSupabaseConfig) {
     try {
-      const supabase = await createServerSupabaseClient();
+      const supabase = createPublicSupabaseClient();
       const { data: dbProducts, error } = await supabase
         .from("products")
         .select("id, name, slug, category")
@@ -90,16 +85,23 @@ export default async function RequestQuotePage({ searchParams }: RequestQuotePag
             </div>
 
             <div className="bg-white border border-[#C59B3E]/35 p-6 sm:p-10 shadow-xs">
-              <QuotationForm
-                availableProducts={availableProducts}
-                initialProductName={product}
-              />
+              <Suspense
+                fallback={
+                  <div className="space-y-4 animate-pulse">
+                    <div className="h-10 bg-[#ECE7DC]" />
+                    <div className="h-10 bg-[#ECE7DC]" />
+                    <div className="h-24 bg-[#ECE7DC]" />
+                  </div>
+                }
+              >
+                <QuotationForm availableProducts={availableProducts} />
+              </Suspense>
             </div>
           </div>
         </div>
       </main>
       <Footer />
-      <FloatingWhatsApp />
+      <LazyFloatingWhatsApp />
     </div>
   );
 }

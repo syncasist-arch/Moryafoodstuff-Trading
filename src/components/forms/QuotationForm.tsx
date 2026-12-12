@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -26,6 +27,10 @@ interface QuotationFormProps {
 }
 
 export function QuotationForm({ initialProductName, availableProducts }: QuotationFormProps) {
+  const searchParams = useSearchParams();
+  const urlProductParam = searchParams.get("product");
+  const targetProductQuery = initialProductName || urlProductParam || undefined;
+
   const [submissionSuccess, setSubmissionSuccess] = useState<string | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,11 +38,11 @@ export function QuotationForm({ initialProductName, availableProducts }: Quotati
   const productsList = availableProducts || [];
 
   // Determine initial product ID dynamically from available products
-  const matchedProduct = initialProductName
+  const matchedProduct = targetProductQuery
     ? productsList.find(
         (p) =>
-          p.name.toLowerCase() === initialProductName.toLowerCase() ||
-          p.slug.toLowerCase() === initialProductName.toLowerCase()
+          p.name.toLowerCase() === targetProductQuery.toLowerCase() ||
+          p.slug.toLowerCase() === targetProductQuery.toLowerCase()
       )
     : undefined;
 

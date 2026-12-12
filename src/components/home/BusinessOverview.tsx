@@ -50,7 +50,7 @@ export function BusinessOverview() {
             return (
               <div
                 key={idx}
-                className="bg-white border border-border p-7 rounded-sm shadow-xs hover:border-gold hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
+                className="bg-white border border-border p-7 rounded-sm shadow-xs hover:border-gold transition-colors duration-200 flex flex-col justify-between group"
               >
                 <div>
                   <div className="w-12 h-12 rounded-sm bg-forest/10 group-hover:bg-forest flex items-center justify-center text-forest group-hover:text-gold transition-colors mb-6">

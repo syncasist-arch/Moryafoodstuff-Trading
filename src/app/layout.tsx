@@ -5,7 +5,7 @@ import "./globals.css";
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -13,7 +13,7 @@ const cormorant = Cormorant_Garamond({
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600"],
   display: "swap",
 });
 
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/hero-spices.png",
+        url: "/images/hero-spices.webp",
         width: 1200,
         height: 630,
         alt: "Morya Foodstuff Trading LLC — Wholesale Spices & Agricultural Commodities",
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     title: "Morya Foodstuff Trading LLC — B2B Foodstuff & Spice Trading",
     description:
       "Commercial wholesale supply of select agricultural commodities and whole spices for the Dubai & UAE market.",
-    images: ["/images/hero-spices.png"],
+    images: ["/images/hero-spices.webp"],
   },
   robots: {
     index: true,

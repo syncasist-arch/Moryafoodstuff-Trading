@@ -14,7 +14,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 1,
     shortLabel: "Whole Ginger",
     defaultCount: 2,
-    image: "/images/product-ginger.png",
+    image: "/images/product-ginger.webp",
   },
   {
     name: "Dehydrated Ginger Slices & Flakes",
@@ -22,7 +22,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 2,
     shortLabel: "Ginger Slices & Flakes",
     defaultCount: 5,
-    image: "/images/product-ginger-slices.png",
+    image: "/images/product-ginger-slices.webp",
   },
   {
     name: "Dehydrated Onion Products",
@@ -30,7 +30,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 3,
     shortLabel: "Onion Products",
     defaultCount: 4,
-    image: "/images/products/red-onion-flakes.png",
+    image: "/images/products/red-onion-flakes.webp",
   },
   {
     name: "Dehydrated Tomato Products",
@@ -38,7 +38,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 4,
     shortLabel: "Tomato Products",
     defaultCount: 2,
-    image: "/images/products/tomato-flakes.png",
+    image: "/images/products/tomato-flakes.webp",
   },
   {
     name: "Dehydrated Garlic Products",
@@ -46,7 +46,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 5,
     shortLabel: "Garlic Products",
     defaultCount: 2,
-    image: "/images/products/garlic-flakes.png",
+    image: "/images/products/garlic-flakes.webp",
   },
   {
     name: "Specialty Plant Powders",
@@ -62,7 +62,7 @@ export const PRODUCT_CATEGORIES: readonly ProductCategoryMeta[] = [
     displayOrder: 7,
     shortLabel: "Whole Spices",
     defaultCount: 15,
-    image: "/images/product-turmeric.png",
+    image: "/images/product-turmeric.webp",
   },
 ] as const;
 
