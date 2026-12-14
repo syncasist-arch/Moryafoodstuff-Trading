@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
+import { resolveSiteUrl } from "@/lib/config/siteUrl";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -17,35 +18,30 @@ const inter = Inter({
   display: "swap",
 });
 
-function resolveSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return "https://moryafoodstuff-trading.vercel.app";
-  try {
-    return new URL(raw).toString().replace(/\/+$/, "");
-  } catch {
-    return "https://moryafoodstuff-trading.vercel.app";
-  }
-}
-
 const siteUrl = resolveSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     template: "%s | Morya Foodstuff Trading LLC",
-    default: "Morya Foodstuff Trading LLC — Sovereign B2B Foodstuff & Spice Trading",
+    default:
+      "Morya Foodstuff Trading LLC | Indian Spices & Dehydrated Products Supplier Dubai",
   },
   description:
-    "Morya Foodstuff Trading LLC engages in commercial B2B foodstuff and whole spice trading with Dubai, United Arab Emirates as its primary target market.",
+    "Morya Foodstuff Trading LLC engages in commercial B2B wholesale supply of Indian whole spices, dehydrated ginger, onion, garlic, tomato, and plant powders for Dubai and the UAE.",
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: "/images/logo.png",
     shortcut: "/images/logo.png",
     apple: "/images/logo.png",
   },
   openGraph: {
-    title: "Morya Foodstuff Trading LLC — B2B Foodstuff & Spice Trading",
+    title:
+      "Morya Foodstuff Trading LLC | Indian Spices & Dehydrated Products Supplier Dubai",
     description:
-      "Commercial wholesale supply of select agricultural commodities and whole spices engineered for the Dubai & UAE foodstuff sector.",
+      "Commercial wholesale supply of select agricultural commodities, dehydrated products, and whole spices engineered for the Dubai & UAE foodstuff sector.",
     url: siteUrl,
     siteName: "Morya Foodstuff Trading LLC",
     locale: "en_AE",
@@ -61,15 +57,50 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Morya Foodstuff Trading LLC — B2B Foodstuff & Spice Trading",
+    title:
+      "Morya Foodstuff Trading LLC | Indian Spices & Dehydrated Products Supplier Dubai",
     description:
-      "Commercial wholesale supply of select agricultural commodities and whole spices for the Dubai & UAE market.",
+      "Commercial wholesale supply of Indian spices and dehydrated commodities for the Dubai & UAE market.",
     images: ["/images/hero-spices.webp"],
   },
   robots: {
     index: true,
     follow: true,
   },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: "Morya Foodstuff Trading LLC",
+      alternateName: ["MoryaFoodstuff", "Morya Foodstuff"],
+      url: siteUrl,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/images/logo.png`,
+      },
+      email: "info@moryafoodstuff.com",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Dubai, United Arab Emirates",
+        addressLocality: "Dubai",
+        addressCountry: "AE",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: "Morya Foodstuff Trading LLC",
+      alternateName: ["MoryaFoodstuff", "Morya Foodstuff"],
+      url: siteUrl,
+      publisher: {
+        "@id": `${siteUrl}/#organization`,
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -80,6 +111,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${cormorant.variable} ${inter.variable} h-full overflow-x-clip`}>
       <body className="min-h-full flex flex-col antialiased bg-[#F6F4EF] text-[#06152D] overflow-x-clip">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
         {children}
       </body>
     </html>

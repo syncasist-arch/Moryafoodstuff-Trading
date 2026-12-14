@@ -1,13 +1,8 @@
 import type { MetadataRoute } from "next";
-
-function getBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return "https://moryafoodstuff-trading.vercel.app";
-  return raw.replace(/\/+$/, "");
-}
+import { resolveSiteUrl } from "@/lib/config/siteUrl";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getBaseUrl();
+  const baseUrl = resolveSiteUrl();
 
   return {
     rules: [

@@ -1,16 +1,11 @@
 import type { MetadataRoute } from "next";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { resolveSiteUrl } from "@/lib/config/siteUrl";
 
 export const revalidate = 3600;
 
-function getBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return "https://moryafoodstuff-trading.vercel.app";
-  return raw.replace(/\/+$/, "");
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getBaseUrl();
+  const baseUrl = resolveSiteUrl();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

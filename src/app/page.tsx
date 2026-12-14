@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { LazyFloatingWhatsApp } from "@/components/layout/LazyFloatingWhatsApp";
@@ -9,6 +10,16 @@ import { CertificationsStrip } from "@/components/home/CertificationsStrip";
 import { CommercialCTA } from "@/components/home/CommercialCTA";
 
 export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  title: {
+    absolute:
+      "Morya Foodstuff Trading LLC | Indian Spices & Dehydrated Products Supplier Dubai",
+  },
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default function HomePage() {
   return (

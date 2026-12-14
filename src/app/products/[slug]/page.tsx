@@ -15,6 +15,7 @@ import {
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { getCommodityImage } from "@/lib/utils/commodityImages";
 import { getCategorySlug } from "@/lib/config/categories";
+import { resolveSiteUrl } from "@/lib/config/siteUrl";
 import { CommodityVisualPlaceholder } from "@/components/products/CommodityVisualPlaceholder";
 import type { Metadata } from "next";
 
@@ -207,8 +208,38 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     },
   ];
 
+  const siteUrl = resolveSiteUrl();
+  const absoluteProductImage = productImage
+    ? /^https?:\/\//i.test(productImage)
+      ? productImage
+      : `${siteUrl}${productImage}`
+    : `${siteUrl}/images/hero-spices.webp`;
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description:
+      product.description ||
+      `Commercial wholesale ${product.name} (${product.category}) supplied by Morya Foodstuff Trading LLC for the Dubai and UAE market.`,
+    image: absoluteProductImage,
+    category: product.category,
+    sku: product.slug,
+    url: `${siteUrl}/products/${product.slug}`,
+    brand: {
+      "@type": "Brand",
+      name: "Morya Foodstuff Trading LLC",
+    },
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F6F4EF]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Header />
 
       {/* Midnight Navy Architectural Header Banner */}
